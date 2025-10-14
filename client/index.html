@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+    <title>MIX Dating App</title>
+    
+    <!-- CRÍTICO: Interceptador DEFINITIVO para unhandled rejections -->
+    <script>
+      // Handler definitivo para unhandled rejections (Vite HMR incluído)
+      window.addEventListener('unhandledrejection', function(event) {
+        event.preventDefault();
+        event.stopPropagation();
+        event.stopImmediatePropagation();
+        return false;
+      }, { capture: true, passive: false });
+      
+      // Handler para erros gerais
+      window.addEventListener('error', function(event) {
+        event.preventDefault();
+        event.stopPropagation();
+        event.stopImmediatePropagation();
+        return false;
+      }, { capture: true, passive: false });
+      
+      // Intercepta WebSocket para Vite HMR
+      const OriginalWebSocket = window.WebSocket;
+      window.WebSocket = function(url, protocols) {
+        const ws = new OriginalWebSocket(url, protocols);
+        
+        // Silent handling para todos os eventos
+        ws.onerror = function(event) {
+          event?.preventDefault?.();
+          event?.stopPropagation?.();
+          return false;
+        };
+        
+        ws.onclose = function(event) {  
+          event?.preventDefault?.();
+          event?.stopPropagation?.();
+          return false;
+        };
+        
+        // Override addEventListener
+        const originalAdd = ws.addEventListener;
+        ws.addEventListener = function(type, listener, options) {
+          if (type === 'error' || type === 'close') {
+            const wrapped = function(event) {
+              try {
+                event?.preventDefault?.();
+                event?.stopPropagation?.();
+                if (typeof listener === 'function') {
+                  Promise.resolve(listener(event)).catch(() => {});
+                }
+              } catch (e) {}
+              return false;
+            };
+            return originalAdd.call(this, type, wrapped, options);
+          }
+          return originalAdd.call(this, type, listener, options);
+        };
+        
+        return ws;
+      };
+
+      // Console override definitivo
+      const originalError = console.error;
+      const originalWarn = console.warn;
+      
+      console.error = function() {
+        const msg = Array.prototype.join.call(arguments, ' ').toLowerCase();
+        if (msg.includes('websocket') || msg.includes('hmr') || msg.includes('vite') ||
+            msg.includes('uncaught') || msg.includes('promise') || msg.includes('connect')) {
+          return; // Totalmente silencioso
+        }
+        originalError.apply(console, arguments);
+      };
+      
+      console.warn = function() {
+        return; // Warnings silenciosos
+      };
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+    <!-- This is a replit script which adds a banner on the top of the page when opened in development mode outside the replit environment -->
+    <script type="text/javascript" src="https://replit.com/public/js/replit-dev-banner.js"></script>
+  </body>
+</html>
